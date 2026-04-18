@@ -1,0 +1,50 @@
+version: '3.8'
+
+services:
+  postgres-db:
+    image: postgres:16.2
+    container_name: cabins_postgres
+    environment:
+      POSTGRES_DB: cabins_db
+      POSTGRES_USER: cabins_user
+      POSTGRES_PASSWORD: cabins_password
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - app_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cabins_user -d cabins_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build: .
+    container_name: cabins_backend
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-db:5432/cabins_db
+      SPRING_DATASOURCE_USERNAME: cabins_user
+      SPRING_DATASOURCE_PASSWORD: cabins_password
+      JWT_SECRET: 404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970
+      JWT_EXPIRATION: 86400000
+      JWT_REFRESH_EXPIRATION: 604800000
+      SPRING_MAIL_HOST: sandbox.smtp.mailtrap.io
+      SPRING_MAIL_PORT: 2525
+      SPRING_MAIL_USERNAME: ${MAILTRAP_USERNAME:-placeholder}
+      SPRING_MAIL_PASSWORD: ${MAILTRAP_PASSWORD:-placeholder}
+    depends_on:
+      postgres-db:
+        condition: service_healthy
+    networks:
+      - app_network
+
+volumes:
+  postgres_data:
+
+networks:
+  app_network:
+    driver: bridge
