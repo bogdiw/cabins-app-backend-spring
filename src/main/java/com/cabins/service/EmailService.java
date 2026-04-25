@@ -42,6 +42,34 @@ public class EmailService {
         }
     }
 
+    public void sendFeedbackNotification(String name, String email, String category,
+                                          int rating, boolean contactBack, String message) {
+        try {
+            MimeMessage mail = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(mail, true);
+            helper.setTo("admin@iacabana.com");
+            helper.setSubject("New Feedback - " + category);
+            helper.setText("""
+                <html>
+                <body>
+                    <h2>New Feedback Received</h2>
+                    <ul>
+                        <li><strong>From:</strong> %s (%s)</li>
+                        <li><strong>Category:</strong> %s</li>
+                        <li><strong>Rating:</strong> %d / 5</li>
+                        <li><strong>Wants contact back:</strong> %s</li>
+                    </ul>
+                    <h3>Message:</h3>
+                    <p>%s</p>
+                </body>
+                </html>
+                """.formatted(name, email, category, rating, contactBack ? "Yes" : "No", message), true);
+            mailSender.send(mail);
+        } catch (Exception e) {
+            // Log but don't rethrow
+        }
+    }
+
     public void sendWelcomeEmail(String toEmail, String username) {
         try {
             MimeMessage message = mailSender.createMimeMessage();
